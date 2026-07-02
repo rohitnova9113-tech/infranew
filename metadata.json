@@ -1,0 +1,6 @@
+{
+  "name": "InfraDirect",
+  "description": "Direct Rates. Direct Supply. Better Building. Live rates and directory of construction and building materials.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
