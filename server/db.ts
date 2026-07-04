@@ -109,10 +109,10 @@ const DEFAULT_PRODUCTS: Product[] = [
 ];
 
 const DEFAULT_SETTINGS: Settings = {
-  phone: "+919113654321", // default valid format placeholder
-  whatsapp: "919113654321", // default without string symbols for links
+  phone: "+919113708924", // default valid format placeholder
+  whatsapp: "919113708924", // default without string symbols for links
   business_name: "InfraDirect Building Materials",
-  address: "Railway Station Road, Opposite Power House, Jamui, Bihar - 811307",
+  address: "mahisouri chwok jamui near v mart bamboo shop",
   whatsapp_message: "Hello InfraDirect, I am interested in this product and would like to confirm the current price.",
 };
 

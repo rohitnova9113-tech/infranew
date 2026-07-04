@@ -38,10 +38,10 @@ export default function App() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [settings, setSettings] = useState<ContactSettings>({
-    phone: "+919113654321",
-    whatsapp: "919113654321",
+    phone: "+919113708924",
+    whatsapp: "919113708924",
     business_name: "InfraDirect Building Materials",
-    address: "Railway Station Road, Jamui, Bihar - 811307",
+    address: "mahisouri chwok jamui near v mart bamboo shop",
     whatsapp_message: "Hello InfraDirect, I am interested in this product.",
   });
   const [isSupabase, setIsSupabase] = useState<boolean>(false);
