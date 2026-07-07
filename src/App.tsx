@@ -29,10 +29,21 @@ import {
   ExternalLink
 } from "lucide-react";
 import { Category, Product, Settings as ContactSettings } from "./types.js";
+import CategoryPage from "./components/CategoryPage.js";
+
+const getSlug = (text: string) => {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+};
 
 export default function App() {
-  // Page states: 'home' | 'admin'
-  const [currentPage, setCurrentPage] = useState<"home" | "admin">("home");
+  // Page states: 'home' | 'admin' | 'category'
+  const [currentPage, setCurrentPage] = useState<"home" | "admin" | "category">("home");
+  const [activeSeoCategory, setActiveSeoCategory] = useState<Category | null>(null);
+  const [activeSeoCity, setActiveSeoCity] = useState<string>("jamui");
   
   // App-wide collections
   const [categories, setCategories] = useState<Category[]>([]);
@@ -94,6 +105,86 @@ export default function App() {
   // Refs for smooth navigation/auto-scroll
   const priceSectionRef = useRef<HTMLDivElement>(null);
 
+  // Parse URL pathname to determine route state
+  const parseUrlRoute = (allCategories: Category[]) => {
+    const pathname = window.location.pathname;
+    
+    if (pathname === "/admin") {
+      setCurrentPage("admin");
+      return;
+    }
+
+    const segments = pathname.split("/").filter(Boolean);
+    if (segments.length === 0) {
+      setCurrentPage("home");
+      return;
+    }
+
+    // Attempt to match category and city
+    let categorySlug: string | null = null;
+    let citySlug: string | null = null;
+
+    const seg1 = segments[0];
+    const seg2 = segments[1];
+
+    const cat1 = allCategories.find((c) => getSlug(c.name) === seg1);
+    const cat2 = seg2 ? allCategories.find((c) => getSlug(c.name) === seg2) : null;
+
+    if (cat1) {
+      categorySlug = seg1;
+      citySlug = seg2 || "jamui";
+    } else if (cat2) {
+      categorySlug = seg2;
+      citySlug = seg1;
+    } else {
+      // Fallback: assume first is category, second is city
+      categorySlug = seg1;
+      citySlug = seg2 || "jamui";
+    }
+
+    // Locate category object
+    const matchedCategory = allCategories.find(
+      (c) => getSlug(c.name) === categorySlug
+    );
+
+    if (matchedCategory) {
+      setActiveSeoCategory(matchedCategory);
+      setActiveSeoCity(citySlug);
+      setCurrentPage("category");
+    } else {
+      // If we couldn't match a real category, default to home
+      setCurrentPage("home");
+    }
+  };
+
+  const handleNavigateHome = () => {
+    window.history.pushState({}, "", "/");
+    setCurrentPage("home");
+  };
+
+  const handleNavigateCategory = (categoryName: string, city: string) => {
+    const foundCat = categories.find((c) => c.name === categoryName);
+    if (foundCat) {
+      const catSlug = getSlug(categoryName);
+      const citySlug = getSlug(city);
+      window.history.pushState({}, "", `/${catSlug}/${citySlug}`);
+      setActiveSeoCategory(foundCat);
+      setActiveSeoCity(citySlug);
+      setCurrentPage("category");
+    }
+  };
+
+  // Popstate navigation hook
+  useEffect(() => {
+    const handlePopState = () => {
+      if (categories.length > 0) {
+        parseUrlRoute(categories);
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [categories]);
+
   // Initial Data Load
   useEffect(() => {
     fetchInitialData();
@@ -135,7 +226,11 @@ export default function App() {
       const prodData = await prodRes.json();
       const setData = await setRes.json();
 
-      if (catData.success) setCategories(catData.data);
+      let loadedCats: Category[] = [];
+      if (catData.success) {
+        setCategories(catData.data);
+        loadedCats = catData.data;
+      }
       if (prodData.success) setProducts(prodData.data);
       if (setData.success) {
         setSettings(setData.data);
@@ -147,6 +242,9 @@ export default function App() {
         setSetFormAddress(setData.data.address);
         setSetFormWhatsappMessage(setData.data.whatsapp_message);
       }
+      
+      // Parse route after categories are loaded
+      parseUrlRoute(loadedCats);
     } catch (err) {
       console.error("Error fetching initial data", err);
       showAlert("error", "Failed to connect to backend server. Make sure server is running.");
@@ -495,9 +593,16 @@ export default function App() {
 
   // Auto scroll to prices list when category pill clicked
   const handleCategoryFilterSelect = (catId: string) => {
-    setSelectedCategoryId(catId);
-    if (priceSectionRef.current) {
-      priceSectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    const foundCat = categories.find((c) => c.id === catId);
+    if (foundCat) {
+      const slug = getSlug(foundCat.name);
+      window.history.pushState({}, "", `/${slug}/jamui`);
+      setActiveSeoCategory(foundCat);
+      setActiveSeoCity("jamui");
+      setCurrentPage("category");
+    } else {
+      window.history.pushState({}, "", "/");
+      setCurrentPage("home");
     }
   };
 
@@ -1133,6 +1238,19 @@ values ('${settings.phone}', '${settings.whatsapp}', '${settings.business_name}'
             </div>
           </footer>
         </>
+      ) : currentPage === "category" && activeSeoCategory ? (
+        <CategoryPage
+          category={activeSeoCategory}
+          cityName={activeSeoCity}
+          allCategories={categories}
+          products={products}
+          settings={settings}
+          onNavigateHome={handleNavigateHome}
+          onNavigateCategory={handleNavigateCategory}
+          onSelectProduct={setSelectedProduct}
+          getCallUrl={getCallUrl}
+          getWhatsAppProductUrl={getWhatsAppProductUrl}
+        />
       ) : (
         // ADMINISTRATIVE CONTROL BOARD
         <div className="flex-1 bg-slate-50 py-8 sm:py-12">

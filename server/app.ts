@@ -215,10 +215,12 @@ app.get("/google:verificationCode.html", (req, res) => {
 });
 
 app.get("/sitemap.xml", async (req, res) => {
-  const siteUrl = process.env.APP_URL || "https://infradirect.example.com";
+  const host = req.get("host") || "infradirect.example.com";
+  const protocol = req.secure || req.headers["x-forwarded-proto"] === "https" ? "https" : "http";
+  const siteUrl = `${protocol}://${host}`;
+
   try {
     const categories = await db.getCategories();
-    const products = await db.getProducts();
 
     let sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n`;
     sitemap += `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;
@@ -226,14 +228,34 @@ app.get("/sitemap.xml", async (req, res) => {
     // Add homepage
     sitemap += `  <url>\n    <loc>${siteUrl}/</loc>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n  </url>\n`;
 
-    // Add category views
-    for (const cat of categories) {
-      sitemap += `  <url>\n    <loc>${siteUrl}/?category=${cat.id}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>\n`;
-    }
+    // Inline slugify helper
+    const slugify = (text: string) => {
+      return text
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)/g, "");
+    };
 
-    // Add product detail views
-    for (const prod of products) {
-      sitemap += `  <url>\n    <loc>${siteUrl}/?product=${prod.id}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>\n`;
+    const targetCities = [
+      "jamui",
+      "lakhisarai",
+      "munger",
+      "nawada",
+      "gidhaur",
+      "sono",
+      "patna",
+      "gaya",
+      "bhagalpur",
+      "muzaffarpur"
+    ];
+
+    // Add dynamic SEO category + city URLs for index mapping
+    for (const cat of categories) {
+      const catSlug = slugify(cat.name);
+      for (const city of targetCities) {
+        sitemap += `  <url>\n    <loc>${siteUrl}/${catSlug}/${city}</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>\n`;
+      }
     }
 
     sitemap += `</urlset>`;
